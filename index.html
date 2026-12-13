@@ -6,26 +6,114 @@
 </head>
 <body>
   <p id="status">Starting...</p>
+
+  <div>
+    <button id="save-btn" type="button" disabled>Save Now</button>
+    <label>
+      <input id="autosave-toggle" type="checkbox" disabled />
+      Auto-save every 1 minute
+    </label>
+  </div>
+
+  <br />
   <textarea id="save-text" rows="12" cols="60" disabled></textarea>
 
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwB-6tgDKa4pJ8p6RJvPfgHO1WZDBkMbj44UzNHY7SJov6J1jdyNsx9MQBNxEy_Z3Dv3A/exec";
+    const WEB_APP_URL = "https://script.google.com/macros/s/YOUR_DEPLOY_ID_HERE/exec";
+    const AUTO_SAVE_MS = 60 * 1000;
 
-    window.addEventListener("DOMContentLoaded", async () => {
+    let lastSavedText = "";
+    let isSaving = false;
+    let autoSaveTimer = null;
+
+    async function loadSave() {
       const status = document.getElementById("status");
       const editor = document.getElementById("save-text");
+      const saveBtn = document.getElementById("save-btn");
+      const autoToggle = document.getElementById("autosave-toggle");
 
       status.textContent = "Loading active save...";
+      editor.disabled = true;
+      saveBtn.disabled = true;
+      autoToggle.disabled = true;
 
       try {
         const res = await fetch(WEB_APP_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        editor.value = await res.text();
+
+        const text = await res.text();
+        editor.value = text;
+        lastSavedText = text;
+
         editor.disabled = false;
+        saveBtn.disabled = false;
+        autoToggle.disabled = false;
         status.textContent = "Loaded";
       } catch (err) {
         status.textContent = `Load failed: ${err.message}`;
       }
+    }
+
+    async function saveText({ isAuto = false } = {}) {
+      const status = document.getElementById("status");
+      const editor = document.getElementById("save-text");
+      const saveBtn = document.getElementById("save-btn");
+
+      const currentText = editor.value;
+      if (isSaving) return;
+      if (isAuto && currentText === lastSavedText) return;
+
+      isSaving = true;
+      saveBtn.disabled = true;
+      status.textContent = isAuto ? "Auto-saving..." : "Saving...";
+
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: currentText
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const resultText = await res.text();
+        if (resultText.startsWith("Error:")) {
+          throw new Error(resultText);
+        }
+
+        lastSavedText = currentText;
+        status.textContent = isAuto
+          ? `Auto-saved at ${new Date().toLocaleTimeString()}`
+          : `Saved at ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        status.textContent = `Save failed: ${err.message}`;
+      } finally {
+        isSaving = false;
+        saveBtn.disabled = false;
+      }
+    }
+
+    function updateAutoSave(enabled) {
+      if (autoSaveTimer) {
+        clearInterval(autoSaveTimer);
+        autoSaveTimer = null;
+      }
+      if (enabled) {
+        autoSaveTimer = setInterval(() => {
+          saveText({ isAuto: true });
+        }, AUTO_SAVE_MS);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("save-btn").addEventListener("click", () => {
+        saveText({ isAuto: false });
+      });
+
+      document.getElementById("autosave-toggle").addEventListener("change", (e) => {
+        updateAutoSave(e.target.checked);
+      });
+
+      loadSave();
     });
   </script>
 </body>
