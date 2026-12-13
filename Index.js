@@ -1,4 +1,4 @@
-const WEB_APP_URL = "https://script.google.com/macros/s/YOUR_DEPLOY_ID_HERE/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxLOn5y6uWf86wtpdz7-U_xpRZL6UodOoeAziCNKj8scMlotUxOjbQJTvWLXiUM0-4HdQ/exec";
 
 window.addEventListener("DOMContentLoaded", async () => {
   const editor = document.getElementById("save-text");
