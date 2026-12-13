@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Shared Save</title>
+</head>
+<body>
+  <p id="status">Starting...</p>
+  <textarea id="save-text" rows="12" cols="60" disabled></textarea>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxLOn5y6uWf86wtpdz7-U_xpRZL6UodOoeAziCNKj8scMlotUxOjbQJTvWLXiUM0-4HdQ/exec";
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      const status = document.getElementById("status");
+      const editor = document.getElementById("save-text");
+
+      status.textContent = "Loading active save...";
+
+      try {
+        const res = await fetch(WEB_APP_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        editor.value = await res.text();
+        editor.disabled = false;
+        status.textContent = "Loaded";
+      } catch (err) {
+        status.textContent = `Load failed: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
